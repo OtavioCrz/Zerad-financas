@@ -115,11 +115,37 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 2
 });
 const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+const BASE_URL = import.meta.env.BASE_URL || "/";
+const BASE_PATH = BASE_URL === "/" ? "" : BASE_URL.replace(/\/$/, "");
+const LOGO_SRC = `${BASE_URL}img/logo-zerad.png`;
 
 function getRoutePath() {
   if (typeof window === "undefined") return "/";
-  const normalized = window.location.pathname.replace(/\/+$/, "");
+
+  const queryRoute = new URLSearchParams(window.location.search).get("route");
+  if (queryRoute) {
+    const normalizedQuery = queryRoute.replace(/^\/+/, "").replace(/\/+$/, "");
+    return normalizedQuery ? `/${normalizedQuery}` : "/";
+  }
+
+  const pathname = window.location.pathname || "/";
+  const relativePath =
+    BASE_PATH && pathname.startsWith(BASE_PATH)
+      ? pathname.slice(BASE_PATH.length) || "/"
+      : pathname;
+  const normalized = relativePath.replace(/\/+$/, "");
   return normalized || "/";
+}
+
+function getRouteUrl(route = "/") {
+  const normalized = route.replace(/^\/+/, "").replace(/\/+$/, "");
+  const query = normalized ? `?route=${encodeURIComponent(normalized)}` : "";
+  return `${BASE_URL}${query}`;
+}
+
+function navigateToRoute(route = "/") {
+  if (typeof window === "undefined") return;
+  window.location.href = getRouteUrl(route);
 }
 
 function readJson(key, fallback) {
@@ -322,8 +348,8 @@ function LandingPage({ isLoggedIn }) {
   return (
     <div className="page" ref={rootRef}>
       <header className="site-header section intro-block" style={{ "--intro-delay": "40ms" }}>
-        <a href="/" className="brand">
-          <img src="/img/logo-zerad.png" alt="Zerad" className="brand-logo" />
+        <a href={getRouteUrl("/")} className="brand">
+          <img src={LOGO_SRC} alt="Zerad" className="brand-logo" />
           <span>Zerad</span>
         </a>
 
@@ -333,7 +359,7 @@ function LandingPage({ isLoggedIn }) {
           <a href="#seguranca">Segurança</a>
         </nav>
 
-        <a href={isLoggedIn ? "/app" : "/login"} className="btn btn-primary">
+        <a href={isLoggedIn ? getRouteUrl("/app") : getRouteUrl("/login")} className="btn btn-primary">
           {isLoggedIn ? "Acessar plataforma" : "Experimente Zerar Grátis"}
         </a>
       </header>
@@ -352,7 +378,7 @@ function LandingPage({ isLoggedIn }) {
             </p>
 
             <div className="hero-actions intro-block" style={{ "--intro-delay": "320ms" }}>
-              <a href="/login" className="btn btn-primary">
+              <a href={getRouteUrl("/login")} className="btn btn-primary">
                 Experimente Zerar Grátis
               </a>
               <a href="#remap" className="btn btn-secondary">
@@ -602,7 +628,7 @@ function LandingPage({ isLoggedIn }) {
           <p className="eyebrow">Zerad</p>
           <h2>A clareza que faltava no seu dinheiro.</h2>
           <p>Comece grátis e transforme entradas e saídas em estratégia de resultado.</p>
-          <a href="/login" className="btn btn-primary">
+          <a href={getRouteUrl("/login")} className="btn btn-primary">
             Experimente Zerar Grátis
           </a>
         </section>
@@ -692,7 +718,7 @@ function AuthPage({ defaultMode = "login", redirectNotice = "" }) {
       }
 
       saveStoredSession(session);
-      window.location.href = "/app";
+      navigateToRoute("/app");
     } catch (requestError) {
       setError(requestError.message || "Falha ao acessar a plataforma.");
     } finally {
@@ -703,8 +729,8 @@ function AuthPage({ defaultMode = "login", redirectNotice = "" }) {
   return (
     <div className="auth-page">
       <div className="auth-shell section">
-        <a href="/" className="brand auth-brand">
-          <img src="/img/logo-zerad.png" alt="Zerad" className="brand-logo" />
+        <a href={getRouteUrl("/")} className="brand auth-brand">
+          <img src={LOGO_SRC} alt="Zerad" className="brand-logo" />
           <span>Zerad</span>
         </a>
 
@@ -809,7 +835,7 @@ function SubscriberApp({ session }) {
 
   const redirectToLogin = () => {
     clearStoredSession();
-    window.location.href = "/login";
+    navigateToRoute("/login");
   };
 
   useEffect(() => {
@@ -1254,7 +1280,8 @@ function SubscriberApp({ session }) {
   };
 
   const navigateToView = (nextView) => {
-    const target = nextView === "dre" ? "/app?view=dre" : "/app";
+    const baseRoute = getRouteUrl("/app");
+    const target = nextView === "dre" ? `${baseRoute}&view=dre` : baseRoute;
     window.history.pushState({}, "", target);
     setActiveView(nextView);
   };
@@ -1262,8 +1289,8 @@ function SubscriberApp({ session }) {
   return (
     <div className="app-page">
       <header className="app-header section">
-        <a href="/" className="brand">
-          <img src="/img/logo-zerad.png" alt="Zerad" className="brand-logo" />
+        <a href={getRouteUrl("/")} className="brand">
+          <img src={LOGO_SRC} alt="Zerad" className="brand-logo" />
           <span>Zerad</span>
         </a>
 

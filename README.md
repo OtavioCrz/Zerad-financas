@@ -1,6 +1,6 @@
 # Zerad
 
-Site e app React do Zerad com autenticação e lançamentos financeiros persistidos em PostgreSQL.
+SaaS de gestao financeira com DRE, indicadores e dashboard.
 
 ## Stack
 
@@ -10,14 +10,14 @@ Site e app React do Zerad com autenticação e lançamentos financeiros persisti
 
 ## Estrutura de dados (SQL)
 
-O schema está em `server/schema.sql` e cria:
+O schema esta em `server/schema.sql` e cria:
 
 - `users`
 - `subscriptions`
 - `entries`
 - `sessions`
 
-## Configuração local
+## Configuracao local
 
 1. Copie `.env.example` para `.env` e ajuste `DATABASE_URL`.
 2. Crie o banco PostgreSQL (exemplo: `zerad`).
@@ -33,6 +33,12 @@ npm run db:init
 npm run dev
 ```
 
+## Deploy no GitHub Pages
+
+- O workflow de deploy esta em `.github/workflows/deploy-pages.yml`.
+- Em `Settings > Pages`, selecione `Source: GitHub Actions`.
+- O Pages publica somente o frontend estatico (build de `dist`).
+
 ## Scripts
 
 - `npm run dev`: sobe cliente e API em paralelo
@@ -41,4 +47,3 @@ npm run dev
 - `npm run server`: inicia API sem watch
 - `npm run db:init`: aplica schema SQL
 - `npm run build`: build do frontend
-
