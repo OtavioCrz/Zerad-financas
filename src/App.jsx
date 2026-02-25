@@ -3,7 +3,8 @@
 const STORAGE_KEYS = {
   session: "zerad_session_v2"
 };
-const API_BASE = "/api";
+const RAW_API_BASE = import.meta.env.VITE_API_URL || "/api";
+const API_BASE = RAW_API_BASE.replace(/\/+$/, "");
 
 const flow = [
   {
@@ -119,6 +120,11 @@ const BASE_URL = import.meta.env.BASE_URL || "/";
 const BASE_PATH = BASE_URL === "/" ? "" : BASE_URL.replace(/\/$/, "");
 const LOGO_SRC = `${BASE_URL}img/logo-zerad.png`;
 
+function isGitHubPagesRuntime() {
+  if (typeof window === "undefined") return false;
+  return window.location.hostname.endsWith("github.io");
+}
+
 function getRoutePath() {
   if (typeof window === "undefined") return "/";
 
@@ -216,11 +222,20 @@ async function apiRequest(path, options = {}) {
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    const offlineMessage =
+      isGitHubPagesRuntime() && API_BASE === "/api"
+        ? "API indisponível. No GitHub Pages, publique o backend e configure VITE_API_URL."
+        : "Erro de comunicação com a API.";
+    throw createApiError(0, offlineMessage);
+  }
 
   const rawText = await response.text();
   let payload = null;
@@ -234,7 +249,11 @@ async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
-    const message = payload?.error || payload?.message || "Erro de comunicação com a API.";
+    const fallbackMessage =
+      isGitHubPagesRuntime() && API_BASE === "/api"
+        ? "API não publicada para este site. Configure VITE_API_URL com a URL da API."
+        : "Erro de comunicação com a API.";
+    const message = payload?.error || payload?.message || fallbackMessage;
     throw createApiError(response.status, message);
   }
 
@@ -672,6 +691,7 @@ function AuthPage({ defaultMode = "login", redirectNotice = "" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const staticPagesWithoutApi = isGitHubPagesRuntime() && API_BASE === "/api";
 
   const isRegister = mode === "register";
 
@@ -758,6 +778,12 @@ function AuthPage({ defaultMode = "login", redirectNotice = "" }) {
               ? "Seu ambiente será criado com dados isolados para a sua conta."
               : "Cada login acessa apenas os dados financeiros da própria conta."}
           </p>
+          {staticPagesWithoutApi ? (
+            <p className="auth-notice">
+              Esta versao no GitHub Pages esta sem backend conectado. Publique a API e
+              configure VITE_API_URL para habilitar login real.
+            </p>
+          ) : null}
           {redirectNotice ? <p className="auth-notice">{redirectNotice}</p> : null}
 
           <form onSubmit={handleSubmit} className="auth-form">
@@ -798,7 +824,11 @@ function AuthPage({ defaultMode = "login", redirectNotice = "" }) {
 
             {error ? <p className="auth-error">{error}</p> : null}
 
-            <button type="submit" className="btn btn-primary auth-submit" disabled={isSubmitting}>
+            <button
+              type="submit"
+              className="btn btn-primary auth-submit"
+              disabled={isSubmitting || staticPagesWithoutApi}
+            >
               {isSubmitting
                 ? "Validando acesso..."
                 : isRegister

@@ -38,6 +38,11 @@ npm run dev
 - O workflow de deploy esta em `.github/workflows/deploy-pages.yml`.
 - Em `Settings > Pages`, selecione `Source: GitHub Actions`.
 - O Pages publica somente o frontend estatico (build de `dist`).
+- Para login funcionar no Pages, publique a API separadamente (Render/Railway/etc.).
+- Crie em `Settings > Secrets and variables > Actions > Variables`:
+  - `VITE_API_URL=https://SEU_BACKEND/api`
+- Configure no backend a variavel `FRONTEND_ORIGIN` com:
+  - `https://otaviocrz.github.io`
 
 ## Scripts
 
